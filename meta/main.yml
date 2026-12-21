@@ -34,6 +34,9 @@ galaxy_info:
       versions:
         - bookworm
         - trixie
+    - name: EL
+      versions:
+        - "9"
   galaxy_tags:
     - rkhunter
     - audit

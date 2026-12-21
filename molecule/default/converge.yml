@@ -7,6 +7,13 @@
   hosts: all
 
   pre_tasks:
+    # fresh generic boxes (seen on generic/rocky9) self-reboot mid-run when
+    # converge collides with first-boot background activity — settle first.
+    - name: Wait for cloud-init to settle on freshly created boxes
+      ansible.builtin.shell: timeout 300 cloud-init status --wait || true
+      changed_when: false
+      failed_when: false
+
     - name: Display role under test
       ansible.builtin.debug:
         var: role_under_test
@@ -36,6 +43,21 @@
       register: apt_refresh
       until: apt_refresh is not failed
       when: ansible_pkg_mgr == 'apt'
+
+    # rkhunter is EPEL-only on EL; epel-release ships in Rocky's enabled
+    # extras repo. Test-matrix scaffolding — the role itself stays generic.
+    # Same shape as the apt refresh: per-task become + retries (not
+    # inherited by include_role).
+    - name: Install EPEL release for EL platforms
+      ansible.builtin.dnf:
+        name: epel-release
+        state: present
+      become: true
+      retries: 5
+      delay: 30
+      register: epel_install
+      until: epel_install is not failed
+      when: ansible_os_family == 'RedHat'
 
   tasks:
     - name: Apply role under test
