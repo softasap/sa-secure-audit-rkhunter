@@ -6,3 +6,11 @@ local*.sh
 __pycache__/
 **/*/__pycache__
 *.pyc
+.venv
+.cache
+.aid*
+.ansible
+.agents/
+.codegraph/
+.commandcode/
+auto-patch.sh

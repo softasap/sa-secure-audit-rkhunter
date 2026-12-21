@@ -1,4 +1,3 @@
 ---
-# tasks file for sa-secure-audit-rkhunter
-
-  - include: tasks_rkhunter.yml
+- name: Include rkhunter tasks from tasks_rkhunter.yml
+  ansible.builtin.include_tasks: "tasks_rkhunter.yml"

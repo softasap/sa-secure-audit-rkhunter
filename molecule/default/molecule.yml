@@ -1,111 +1,57 @@
----
-dependency:
-  name: galaxy
-#  requirements_file: tests/requirements.yml
-
-scenario:
-  name: default
-
-lint:
-  name: yamllint
-  enabled: false
-  # options:
-  #   config-file: ../../../.yamllint
-
-molecule:
-  raw_ssh_args:
-    - -o StrictHostKeyChecking=false
-    - -o UserKnownHostsFile=/dev/null
-
+# respect historical role name with dash
+role_name_check: 1
 driver:
   name: vagrant
   provider:
-    name: virtualbox
-
-ansible:
-  lint:
-    name: ansible-lint
-  # group_vars:
-  #   some-hosts:
-  #     # This should allow docker-in-docker to work
-  #     docker_storage_driver: vfs
-
-  # host_vars:
-  #   someinstance:
-  #     docker_use_ipv4_nic_mtu: True
-  #     # Latest version 17.12.1.ce-1.el7.centos has a bug that prevents
-  #     # testing on travis: https://github.com/docker/for-linux/issues/219
-  #     docker_version: 17.09.1.ce-1.el7.centos
-  #   someinstance-inactive:
-  #     docker_systemd_setup: False
-
-  # config_file: /path/to/your/ansible.cfg
-  # playbook: /path/to/some/other_playbook.yml
-  # host_key_checking: False
-  # raw_ssh_args:
-  #   - -o UserKnownHostsFile=/dev/null
-  #   - -o IdentitiesOnly=yes
-  #   - -o ControlMaster=auto
-  #   - -o ControlPersist=60s
-  # raw_env_vars:
-  #   ANSIBLE_ACTION_PLUGINS: ../plugins
-  # ansiblecfg_defaults:
-  #   retry_files_enabled: False
-  # ansiblecfg_ssh_connection:
-  #   pipelining: True
-
+    # libvirt (KVM/QEMU) is the default provider. Any other vagrant-supported
+    # provider (virtualbox, parallels, vmware_desktop, ...) can be used here.
+    name: libvirt
+  # Run vagrant up with --provision.
+  # Defaults to --no-provision)
+  provision: false
+  # vagrant-cachier configuration
+  # Defaults to 'machine'
+  # Any value different from 'machine' or 'box' will disable it
+  cachier: machine
+  # If set to false, set VAGRANT_NO_PARALLEL to '1'
+  # Defaults to true - but that can cause issues with multiple machines
+  parallel: false
+  default_box: 'cloud-image/ubuntu-24.04'
 platforms:
-  - name: bionic
-    box: ubuntu/bionic64
-    # interfaces:
-    #   - auto_config: true
-    #     network_name: private_network
-    #     type: dhcp
-    #   - virtualbox__intnet: test_network
-    #     network_name: private_network
-    #     ip: 192.168.0.1
-    # provision: false
+  - name: ubuntu2404
+    box: cloud-image/ubuntu-24.04
+    memory: 2048
+    cpus: 2
+    interfaces:
+      - network_name: private_network
+        type: dhcp
+        auto_config: true
+  - name: debian13
+    box: debian/trixie64
+    memory: 2048
+    cpus: 2
+    interfaces:
+      - network_name: private_network
+        type: dhcp
+        auto_config: true
 
-  # - name: trusty
-  #   box: ubuntu/trusty64
-  #   # interfaces:
-  #   #   - network_name: public_network
-  #   #     type: dhcp
-  #   #     auto_config: true
-  # - name: xenial
-  #   box: ubuntu/xenial64
-  # - name: bionic
-  #   box: ubuntu/bionic64
-    # interfaces:
-    #   - network_name: public_network
-    #     type: dhcp
-    #     auto_config: true
-    # provider_raw_config_args:
-    # - "customize [ 'modifyvm', :id, '--uartmode1', 'disconnected' ]"
-  # - name: centos6
-  #   box: centos/6
-  #- name: centos7
-  #  box: centos/7
-  # - name: fedora28
-  #   box: generic/fedora28
-  # - name: alpine
-  #   box: generic/alpine28
 
 provisioner:
   name: ansible
+  log: true
+  scenario:
+    name: default
+  inventory:
+    host_vars:
+      ubuntu2404:
+        role_under_test: ${MOLECULE_TEST_ROLE:-role_under_test}
+      debian13:
+        role_under_test: ${MOLECULE_TEST_ROLE:-role_under_test}
   config_options:
     defaults:
+      allow_world_readable_tmpfiles: true
       callback_whitelist: profile_roles,profile_tasks,timer
-  # playbooks:
-  #   create: ../../../../../resources/playbooks/vagrant/create.yml
-  #   destroy: ../../../../../resources/playbooks/vagrant/destroy.yml
-  # env:
-  #   ANSIBLE_ROLES_PATH: ../../../../../resources/roles/
-  lint:
-    name: ansible-lint
-verifier:
-  name: testinfra
-  env:
-    PYTHONWARNINGS: "ignore:.*U.*mode is deprecated:DeprecationWarning"
-  lint:
-    name: flake8
+      # https://github.com/ansible/ansible/issues/40208
+      # https://github.com/ansible-community/molecule/issues/249
+      # https://github.com/ansible-community/molecule/issues/2626
+      ansible_python_interpreter: /usr/bin/python3

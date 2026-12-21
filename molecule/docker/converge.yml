@@ -1,0 +1,43 @@
+---
+# RULE: no play-level become. The role must never inherit global root —
+# role tasks declare become: true individually where they need it.
+# (Connection user in these containers is root anyway, but keep the shape
+# identical to the default scenario so the rule holds everywhere.)
+- name: Converge
+  hosts: all
+
+  vars:
+    ansible_python_interpreter: auto
+
+  pre_tasks:
+    - name: Display role under test
+      ansible.builtin.debug:
+        var: role_under_test
+
+    - name: Display OS family
+      ansible.builtin.debug:
+        var: ansible_os_family
+
+    # geerlingguy images ship with empty/stale apt lists — refresh before the
+    # role installs build deps. cache_valid_time keeps idempotence green;
+    # retries ride out unattended-upgrades holding the dpkg lock.
+    # This pre_task carries its own become: it is NOT inherited by the role.
+    - name: Refresh apt package lists
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 86400
+      become: true
+      retries: 5
+      delay: 30
+      register: apt_refresh
+      until: apt_refresh is not failed
+      when: ansible_pkg_mgr == 'apt'
+
+  tasks:
+    - name: Apply role under test
+      ansible.builtin.include_role:
+        name: "{{ role_under_test | default('role_under_test') }}"
+      vars:
+        firewall_used: docker
+        docker_test: true
+        preferred_python_version: "3"
