@@ -1,0 +1,45 @@
+---
+- name: Verify rkhunter installation
+  hosts: all
+  gather_facts: true
+  become: true
+  tasks:
+    - name: Verify | Rkhunter package is installed
+      ansible.builtin.package_facts:
+        manager: auto
+
+    - name: Verify | Assert rkhunter package present
+      ansible.builtin.assert:
+        that:
+          - "'rkhunter' in ansible_facts.packages"
+        fail_msg: "rkhunter package is not installed"
+        success_msg: "rkhunter package is installed"
+
+    - name: Verify | Stat rkhunter binary and config
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      register: rkhunter_paths
+      with_items:
+        - /usr/bin/rkhunter
+        - /etc/rkhunter.conf
+
+    - name: Verify | Assert rkhunter binary and config exist
+      ansible.builtin.assert:
+        that:
+          - item.stat.exists
+        fail_msg: "{{ item.item }} is missing"
+        success_msg: "{{ item.item }} exists"
+      with_items: "{{ rkhunter_paths.results }}"
+
+    # NOTE: rkhunter --check is deliberately NOT run here: it is slow
+    # and yields false positives on fresh images. --version is enough
+    # to prove the binary runs; absolute path — the vagrant user's PATH
+    # does not include /usr/bin on minimal images.
+    - name: Verify | Report installed rkhunter version
+      ansible.builtin.command: /usr/bin/rkhunter --version
+      register: rkhunter_version
+      changed_when: false
+
+    - name: Verify | Show rkhunter version
+      ansible.builtin.debug:
+        msg: "{{ rkhunter_version.stdout | default(rkhunter_version.stderr) }}"
