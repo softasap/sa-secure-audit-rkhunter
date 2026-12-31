@@ -14,3 +14,4 @@ __pycache__/
 .codegraph/
 .commandcode/
 auto-patch.sh
+.python-version
