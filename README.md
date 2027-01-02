@@ -1,6 +1,6 @@
 sa-secure-audit-rkhunter
 ========================
-[![Build Status](https://github.com/softasap/sa-secure-audit-rkhunter/workflows/CI/badge.svg?event=push)](https://github.com/softasap/sa-secure-audit-rkhunter/actions?query=workflow%3ACI)
+[![Build Status](https://github.com/softasap/sa-secure-audit-rkhunter/workflows/CI/badge.svg)](https://github.com/softasap/sa-secure-audit-rkhunter/actions?query=workflow%3ACI)
 
 
 Example of use: check box-example
